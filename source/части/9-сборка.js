@@ -32,6 +32,7 @@ function кадр(now) {
   if (state === 'пауза' || state === 'окно') { if(ФИН.экран&&ФИН.шаг.startsWith('мультик'))return; телаТик(); нарисоватьВсё(); return; }
   time += dt;
   if (state === 'play') {
+    тикПродолженияПриключения();
     for (const П of управляемые()) { стать(П); if (П2 && П === П2 && П2.И.лужа > 0) continue; двигатьИгрока(dt);
       if (И.неуязв > 0) И.неуязв -= dt; if (И.оглушён > 0) И.оглушён -= dt; if (вспышкаКд > 0) вспышкаКд -= dt; }
     for (const П of игроки()) if (!управляемые().includes(П)) вКонтексте(П, () => { if (И.неуязв > 0) И.неуязв -= dt; });   // кто стоит — тоже остывает
@@ -64,7 +65,7 @@ function наВесьЭкран() { try { const de = document.documentElement, f
   if (!document.fullscreenElement && f) Promise.resolve(f.call(de)).then(() => { if (тач) try { screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }).catch(() => {}); } catch (_) {} }
 function паузу() { if (state !== 'play') return; стопМузыкаБоя(); state = 'пауза'; Snd.пылесос(null); всасЖму = выдувЖму = false; $('пауза').classList.remove('hidden'); document.exitPointerLock && document.exitPointerLock(); }
 function продолжить() { if (state !== 'пауза') return; state = 'play'; $('пауза').classList.add('hidden'); if (!тач) холстИгры.requestPointerLock && холстИгры.requestPointerLock(); }
-function вМеню() { стопМузыкаБоя(); state = 'menu'; Snd.пылесос(null); молчать(); сюжет = null; убратьПризраков(); ['пауза', 'итог', 'главы', 'как'].forEach(i => $(i).classList.add('hidden'));
+function вМеню() { отменитьПродолжение(); стопМузыкаБоя(); state = 'menu'; Snd.пылесос(null); молчать(); сюжет = null; убратьПризраков(); ['пауза', 'итог', 'главы', 'как'].forEach(i => $(i).classList.add('hidden'));
   $('меню').classList.remove('hidden'); document.body.classList.remove('play'); войтиВЗону('этаж'); мерцание(1); обновитьМеню(); document.exitPointerLock && document.exitPointerLock(); }
 function обновитьМеню() { const след = [...ЭТАПЫ].reverse().find(э => ДОШЁЛ.has(э.id)) || ЭТАПЫ[0]; $('вдвоёмКн').classList.toggle('hidden', !ДОШЁЛ.has('двойник'));
   $('играть2').textContent = 'Глава ' + (след.глава || 1) + ' · ' + след.имя; $('играть').onclick = () => начатьЭтап(след.id); }
