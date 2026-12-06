@@ -40,7 +40,8 @@ document.addEventListener('pointerlockchange', () => { if (!document.pointerLock
   эл.addEventListener('pointerdown', e => { id = e.pointerId; эл.setPointerCapture(id); дв(e); });
   эл.addEventListener('pointermove', e => { if (e.pointerId === id) дв(e); });
   const стоп = e => { if (e.pointerId !== id) return; id = null; for (const П of [П1, П2]) if (П) П.стик.x = П.стик.y = 0; кн.style.transform = ''; };
-  эл.addEventListener('pointerup', стоп); эл.addEventListener('pointercancel', стоп); })();
+  эл.addEventListener('pointerup', стоп); эл.addEventListener('pointercancel', стоп); эл.addEventListener('lostpointercapture',стоп);
+  const reset=()=>стоп({pointerId:id});addEventListener('blur',reset);document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();}); })();
 const взгляды = new Map();
 холстИгры.addEventListener('pointerdown', e => { if (!тач || state !== 'play') return; взгляды.set(e.pointerId, { x:e.clientX, y:e.clientY, П:вдвоём && двойникЕсть && e.clientX > innerWidth/2 ? П2 : кемУправляет1() }); });
 холстИгры.addEventListener('pointermove', e => { const в = взгляды.get(e.pointerId); if (!в) return;
@@ -62,7 +63,8 @@ const К1 = fn => () => вКонтексте(кемУправляет1(), fn);
   эл.addEventListener('pointerdown', e => { e.stopPropagation(); id = e.pointerId; эл.setPointerCapture(id); дв(e); });
   эл.addEventListener('pointermove', e => { if (e.pointerId === id) дв(e); });
   const стоп = e => { if (e.pointerId !== id) return; id = null; if (П2) П2.стик.x = П2.стик.y = 0; кн.style.transform = ''; };
-  эл.addEventListener('pointerup', стоп); эл.addEventListener('pointercancel', стоп); })();
+  эл.addEventListener('pointerup', стоп); эл.addEventListener('pointercancel', стоп); эл.addEventListener('lostpointercapture',стоп);
+  const reset=()=>стоп({pointerId:id});addEventListener('blur',reset);document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();}); })();
 const К2 = fn => () => { if (П2 && двойникЕсть) вКонтексте(П2, fn); };
 кнопка('к2Дело', К2(действие)); кнопка('к2Прыжок', К2(прыжок)); кнопка('к2Вспышка', К2(вспышка));
 кнопка('к2Бег', () => { if (!П2) return; П2.И.бег = !П2.И.бег; $('к2Бег').style.background = П2.И.бег ? '#f59e0b88' : ''; });
@@ -305,3 +307,16 @@ function подсказкиТик() {
 /* 🌫 переход: затемнение экрана */
 function затемнить(потом, долго) { const т = $('тьма'); т.style.opacity = 1; setTimeout(() => { потом(); setTimeout(() => т.style.opacity = 0, долго || 150); }, 430); }
 function встать(x, y, z, yaw, pitch) { Object.assign(И, { x, y, z, vy:0, yaw, pitch:pitch ?? 0, толчок:null, тп:time }); }
+
+// Отпускаем управление, если браузер не прислал keyup/pointerup при уходе из игры.
+function resetFocusInput(){
+  for(const П of [П1,П2]) if(П){
+    for(const k of Object.keys(П.keys)) П.keys[k]=false;
+    П.стик.x=П.стик.y=0;П.всас=П.выдув=П.спектр=false;
+    for(const поле of ['всас','выдув','спектр']) задать(П,поле,false);
+  }
+  всасЖму=выдувЖму=спектрЖму=false;взгляды.clear();Snd.пылесос(null);
+  document.querySelectorAll('.зажата').forEach(e=>e.classList.remove('зажата'));
+}
+addEventListener('blur',resetFocusInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetFocusInput();});
