@@ -139,7 +139,7 @@ body #big {
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png">
   <meta name="msapplication-TileImage" content="icon-192.png">
   <meta name="msapplication-TileColor" content="#7c3aed">
-  <script>window.__APP_VER = "c3c8f9327f";</script>
+  <script>window.__APP_VER = "e362e24d02";</script>
 </head>
 <body>
 <div class="screen" id="меню">
@@ -1941,9 +1941,41 @@ function начатьЭтап(id, опц) {
   if (!тач) холстИгры.requestPointerLock && холстИгры.requestPointerLock();
 }
 function перейти(зн, x, y, z, yaw, текст) { затемнить(() => { войтиВЗону(зн); встать(x, y, z, yaw); if (текст) big(текст, 2, '#f5ecd9'); }, 350); }
+/* Зеркало Морока летит к игроку при поражении. Отдельная сцена не меняет текущий этаж. */
+let ЗЕРКАЛО_ИСПУГ=null;
+function началоЗеркалаИспуга(заг,текст,картинка){
+  if(!ЗЕРКАЛО_ИСПУГ){
+    const сцена=new THREE.Scene();сцена.background=new THREE.Color(0x030207);
+    const камера=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.05,30),g=new THREE.Group();сцена.add(g);
+    const c=document.createElement('canvas');c.width=256;c.height=384;const texture=new THREE.CanvasTexture(c);
+    const з={c,т:texture,кто:{куртка:'#e2572b',кепка:'#2563eb'},свобода:0,свободен:false,t:0};рисоватьЗеркало(з,1.2);
+    const стекло=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.55),new THREE.MeshBasicMaterial({map:texture}));g.add(стекло);
+    const золото=new THREE.MeshStandardMaterial({color:0xbda270,metalness:.78,roughness:.25});
+    for(const [w,h,x,y]of[[.15,2.85,-.95,0],[.15,2.85,.95,0],[2.05,.15,0,-1.35],[2.05,.15,0,1.35]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,.18),золото);b.position.set(x,y,.04);g.add(b);}
+    for(const sx of [-1,1])for(const sy of [-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.14,.045,8,18),золото);r.position.set(sx*.94,sy*1.35,.17);g.add(r);}
+    const венец=new THREE.Mesh(new THREE.TorusGeometry(.28,.055,8,22,Math.PI),золото);венец.position.set(0,1.41,.03);g.add(венец);
+    сцена.add(new THREE.AmbientLight(0xb7b0ce,2.2));const свет=new THREE.PointLight(0xffc7aa,18,20);свет.position.set(-2,3,1);сцена.add(свет);
+    ЗЕРКАЛО_ИСПУГ={сцена,камера,g,з,t:0,звук:false,итог:null};
+  }
+  const к=ЗЕРКАЛО_ИСПУГ;к.t=0;к.звук=false;к.итог=[заг,текст,картинка];state='зеркалоИспуг';молчать();$('big').style.opacity=0;$('подсказка').style.display='none';Snd.пылесос(null);document.exitPointerLock?.();
+  к.g.position.set(0,0,-13);к.g.rotation.set(0,.35,-.28);к.камера.aspect=innerWidth/innerHeight;к.камера.updateProjectionMatrix();
+}
+function тикЗеркалаИспуга(dt){
+  const к=ЗЕРКАЛО_ИСПУГ;if(!к)return;к.t+=dt;
+  const p=clamp((к.t-.20)/.60,0,1),k=1-Math.pow(1-p,3);
+  к.g.position.set(Math.sin(к.t*8)*(1-k)*1.3,Math.cos(к.t*5)*(1-k)*.4,-13+12.6*k);
+  к.g.rotation.set(Math.sin(к.t*6)*(1-k)*.2,(1-k)*.5,(1-k)*-.32+Math.sin(к.t*12)*.025);
+  if(к.t>.20&&!к.звук){к.звук=true;Snd.шумок(.7,.10,680,.7);Snd.тон(260,.7,'sawtooth',.07,46);}
+  рисоватьЗеркало(к.з,к.t);$('тьма').style.opacity=String(clamp((к.t-1.0)/.22));
+  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.render(к.сцена,к.камера);
+  if(к.t>1.45){$('тьма').style.opacity=0;показатьПроигрыш(...к.итог);}
+}
+
 function проигрыш(заг, текст, картинка) {
-  отменитьПродолжение();
-  if (state !== 'play') return; state = 'итог'; document.exitPointerLock && document.exitPointerLock(); Snd.пылесос(null);
+  отменитьПродолжение();if(state!=='play')return;началоЗеркалаИспуга(заг,текст,картинка);
+}
+function показатьПроигрыш(заг, текст, картинка) {
+  state = 'итог'; document.exitPointerLock && document.exitPointerLock(); Snd.пылесос(null);
   $('итогЗаг').textContent = заг; $('итогЗаг').style.color = '#fca5a5'; $('итогТекст').textContent = текст;
   $('итогКартина').style.display = картинка ? 'block' : 'none'; if (картинка) $('итогКартина').src = картинка;
   $('итогСнова').style.display = ''; $('итогДальше').style.display = 'none';
@@ -5528,7 +5560,7 @@ function построитьЕгипет10(){
 }
 построитьЕгипет10();
 function переключитьТвёрдость10(o,да,y0,y1){o.g.visible=да;o.к.y0=да?y0:-50;o.к.y1=да?y1:-49;}
-function сбросЕгипта10(){Э10.шаг='галерея';Э10.таймер=0;Э10.взгляд=0;Э10.крышки=[false,false,false];Э10.песок=100;Э10.босс=null;Э10.возврат=0;Э10.поток.visible=false;Э10.песокЯмы.position.y=-5.95;Э10.монстр.visible=false;Э10.кнопка11.visible=false;Э10.царица.visible=true;глазаКлеопатры10(false);Э10.рычаг.rotation.z=0;
+function сбросЕгипта10(){Э10.шаг='галерея';Э10.таймер=0;Э10.взгляд=0;Э10.крышки=[false,false,false];Э10.песок=100;Э10.босс=null;Э10.возврат=0;Э10.поток.visible=false;Э10.песокЯмы.position.y=-5.95;Э10.монстр.visible=false;Э10.кнопка11.visible=false;Э10.царица.visible=true;Э10.царица.position.set(0,.55,2053.25);глазаКлеопатры10(false);Э10.рычаг.rotation.z=0;
   Э10.песокЯмыК.y0=-6.15;Э10.песокЯмыК.y1=-5.95;Э10.царица.userData.рука1.rotation.x=Э10.царица.userData['рука-1'].rotation.x=-.85;
   for(const в of Э10.волны)scene.remove(в.g);Э10.волны=[];Э10.тотем.x=Э10.тотем.цель=-6;Э10.тотем.g.position.set(-6,0,2030);Object.assign(Э10.тотем.к,{x0:-6.65,x1:-5.35});Э10.делоТотем.x=-6;
   переключитьТвёрдость10(Э10.вход,true,0,3.8);Э10.вход.g.position.y=1.9;Э10.вход.g.scale.y=1;переключитьТвёрдость10(Э10.люк,true,-.2,0);переключитьТвёрдость10(Э10.выходЛюк,true,-.2,0);
@@ -5560,8 +5592,8 @@ function тикЕгипта10(dt){if(зона!=='этаж10')return;const П=П1
   Э10.трубы.forEach((t,i)=>{t.дым.scale.set(2.2+Math.sin(time*3+i)*.3,.7,.8);t.дым.material.opacity=.25+Math.sin(time*4+i)*.08;});
   if(Э10.шаг==='галерея'){задача('𓂀 Осмотри иероглифы и картину о том, как Морок создал Морфа, а тот сбежал. Пройди дальше, в зал пирамиды');if(П.z>2022){Э10.шаг='пирамида';big('🏜 ЭКСПЕДИЦИЯ В ПИРАМИДУ',2,'#fde68a');}}
   if(Э10.шаг==='пирамида'){задача('☀ Передвинь тотем на светящуюся солнечную плиту: ✋ рядом с ним или 💨 в сторону плиты');if(тот.x>-2.1)открытьПирамиду10();}
-  if(Э10.шаг==='саркофаг'){задача('⚱ Войди в пирамиду и посмотри на закрытые глаза Клеопатры в саркофаге');if(П.z>2046&&П.z<2054&&Math.abs(П.x)<3&&П.y>-.1){const dx=-П.x,dz=2053.25-П.z,d=Math.hypot(dx,dz)||.01;if((-Math.sin(П.yaw)*dx-Math.cos(П.yaw)*dz)/d>.78)Э10.взгляд+=dt;else Э10.взгляд=Math.max(0,Э10.взгляд-dt);if(Э10.взгляд>2.8){Э10.шаг='испуг';Э10.таймер=1.5;глазаКлеопатры10(true);П.pitch=-.5;сюжет.стоп=true;Snd.морф();трясущийся9();big('😱 ОНА ОТКРЫЛА ГЛАЗА!',1.7,'#f5c6a6');}}}
-  if(Э10.шаг==='испуг'){Э10.таймер-=dt;Э10.царица.userData['рука-1'].rotation.x=-1.8;Э10.рычаг.rotation.z=-Math.PI/2*(1-Э10.таймер/1.5);if(Э10.таймер<=0)ловушкаЕгипта10();}
+  if(Э10.шаг==='саркофаг'){задача('⚱ Войди в пирамиду и посмотри на закрытые глаза Клеопатры в саркофаге');if(П.z>2046&&П.z<2054&&Math.abs(П.x)<3&&П.y>-.1){const dx=-П.x,dz=2053.25-П.z,d=Math.hypot(dx,dz)||.01;if((-Math.sin(П.yaw)*dx-Math.cos(П.yaw)*dz)/d>.78)Э10.взгляд+=dt;else Э10.взгляд=Math.max(0,Э10.взгляд-dt);if(Э10.взгляд>2.8){Э10.шаг='испуг';Э10.таймер=1.5;глазаКлеопатры10(true);П.pitch=.1;сюжет.стоп=true;Snd.морф();трясущийся9();}}}
+  if(Э10.шаг==='испуг'){Э10.таймер-=dt;const k=clamp(1-Э10.таймер/1.5,0,1),рывок=Math.sin(Math.min(1,k*2.7)*Math.PI);П.pitch=.1-clamp((k-.2)/.8,0,1)*.6;Э10.царица.position.z=2053.25-рывок*.95;Э10.царица.position.y=.55+рывок*.25;Э10.царица.userData['рука-1'].rotation.x=-1.8;Э10.рычаг.rotation.z=-Math.PI/2*(1-Э10.таймер/1.5);if(Э10.таймер<=0)ловушкаЕгипта10();}
   if(Э10.шаг==='падение'){задача('⌛ Пол раскрылся! Ты падаешь в тайную темницу');if(П.y<-5.7){Э10.шаг='темница';сюжет.стоп=false;дошёлДо('ловушки10');этапId='ловушки10';big('⌛ ТЕМНИЦА ПОД ПИРАМИДОЙ',2,'#fde68a');}}
   if(Э10.шаг==='темница'){задача('↑ Выберись из ямы: справа низкие ступени. Сверху сыплется песок — нужно закрыть три крышки');if(П.y>-3.8)Э10.шаг='ловушки';}
   if(Э10.шаг==='ловушки'){
@@ -5589,7 +5621,7 @@ function тикЕгипта10(dt){if(зона!=='этаж10')return;const П=П1
   if(Э10.шаг==='бой_песок'&&всасЖму){const v=new THREE.Vector3(-_к.x,2.8-_к.y,2032-_к.z),d=v.length();if(d<13&&v.dot(_н)/d>.82&&!преграда(_к.x,_к.y,_к.z,0,2.8,2032)){Э10.песок=Math.max(0,Э10.песок-dt*18);if(Math.random()<dt*20)пых(rnd(-1,1),rnd(1,4),2032+rnd(-.4,.4),0xe4c387,new THREE.Vector3(_к.x,0,_к.z-2032).multiplyScalar(.7));if(Э10.песок<=0){Э10.монстр.visible=false;Э10.шаг='бой_дух';Э10.босс.g.visible=true;Э10.босс.неЛовится=null;Э10.босс.оглушён=15;big('👑 ПЕСОК ВЫСОСАН!\nТеперь всоси саму Клеопатру',2.3,'#a7f3d0');}}}
 };}
 function вспышкаЕгипта10(){if(зона!=='этаж10'||Э10.шаг!=='ловушки'||!Э10.комнаты[1].идёт)return;camera.getWorldPosition(_к);camera.getWorldDirection(_н);let n=0;for(const l of Э10.лазеры){if(!l.вкл)continue;const v=new THREE.Vector3(l.x-_к.x,-1.8-_к.y,l.z-_к.z),d=v.length();if(d<12&&v.dot(_н)/d>.6&&!преграда(_к.x,_к.y,_к.z,l.x,-1.8,l.z)){l.вкл=false;l.луч.visible=false;l.g.material.emissive.setHex(0x4ade80);n++;}}if(n)big('⚡ ЛАЗЕРЫ ВЫКЛЮЧЕНЫ: '+n,1.8,'#a7f3d0');if(Э10.лазеры.every(l=>!l.вкл))закрытьКрышку10(1);}
-{const было=обновитьКамеру;обновитьКамеру=function(dt){было(dt);if(зона==='этаж10'&&Э10.шаг==='испуг'){const падение=Math.sin(clamp(1-Э10.таймер/1.5,0,1)*Math.PI);camera.position.y-=падение*.8;camera.rotation.z=падение*.2;}};}
+{const было=обновитьКамеру;обновитьКамеру=function(dt){было(dt);if(зона==='этаж10'&&Э10.шаг==='испуг'){const падение=Math.sin(clamp((1-Э10.таймер/1.5-.25)/.75,0,1)*Math.PI);camera.position.y-=падение*.8;camera.rotation.z=падение*.2;}};}
 function этапЕгипет10(id,опц={}){войтиВЗону('этаж10');сбросЕгипта10();const Л=ЭТАЖИ[10].лифт();Л.этаж=10;Л.откр=1;лифтТабло(10,Л);фонарь(false);if(!опц.приехал)встать(0,0,2003,Math.PI);
   сюжет={этап:'египет10',тик:тикЕгипта10,вспыхнул:вспышкаЕгипта10,поймал:пойманаКлеопатра10};
   if(id!=='этаж10'){Э10.тотем.x=Э10.тотем.цель=-2;Э10.тотем.g.position.x=-2;Э10.шаг='пирамида';открытьПирамиду10();}
@@ -6629,6 +6661,7 @@ function кадр(now) {
   requestAnimationFrame(кадр);
   const dt = Math.min(0.05, (now - last)/1000); last = now;
   боссМузыкаТик();
+  if(state==='зеркалоИспуг'){тикЗеркалаИспуга(dt);return;}
   if (state === 'фото') { renderer.render(scene, camera); return; }
   if (state === 'пауза' || state === 'окно') { if(ФИН.экран&&ФИН.шаг.startsWith('мультик'))return; телаТик(); нарисоватьВсё(); return; }
   time += dt;
