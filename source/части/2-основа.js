@@ -143,10 +143,10 @@ let bigT = 0, субT = 0, подсказкаT = 0;
 function big(т, сек, цвет) { const м = $('big'); м.textContent = т; м.style.color = цвет || '#f5ecd9'; м.style.opacity = 1; bigT = сек || 1.8; }
 /* речь персонажа: «КТО: текст» — общий голос игр Марка читает вслух только такие строки */
 const очередьРечи = [];
-function сказать(кто, текст, сек, морф) { очередьРечи.push({ кто, текст, сек:сек || clamp(1.6 + текст.length*0.055, 2.5, 9), морф }); if (очередьРечи.length === 1) следующаяРечь(); }
-function следующаяРечь() { const р = очередьРечи[0]; if (!р) { $('субтитры').style.display = 'none'; return; }
+function сказать(кто, текст, сек, морф, кадр) { очередьРечи.push({ кто, текст, сек:сек || clamp(1.6 + текст.length*0.055, 2.5, 9), морф, кадр }); if (очередьРечи.length === 1) следующаяРечь(); }
+function следующаяРечь() { const р = очередьРечи[0]; воспоминание(р?.кадр); if (!р) { $('субтитры').style.display = 'none'; return; }
   $('кто').textContent = р.кто + ':'; $('что').textContent = ' ' + р.текст; $('субтитры').className = р.морф ? 'морф' : ''; $('субтитры').style.display = 'block'; субT = р.сек; }
-function молчать() { очередьРечи.length = 0; $('субтитры').style.display = 'none'; субT = 0; }
+function молчать() { воспоминание(); очередьРечи.length = 0; $('субтитры').style.display = 'none'; субT = 0; }
 function задача(т) { $('задача').textContent = т; }
 function подсказка(т, сек) { const п = $('подсказка'); if (!т) { п.style.display = 'none'; return; } п.textContent = т; п.style.display = 'block'; подсказкаT = сек || 4; }
 function место(т) { $('место').textContent = т; }

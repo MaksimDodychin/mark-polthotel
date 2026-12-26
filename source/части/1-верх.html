@@ -113,6 +113,24 @@
   @media (pointer:fine) { #клавиши { display:block; } }
   #клавиши { position:fixed; left:50%; bottom:6px; transform:translateX(-50%); font-size:11px; color:#a8a2b8; z-index:10; display:none; white-space:nowrap; }
   body:not(.play) #клавиши, body:not(.play) #hud { display:none; }
+
+#память{position:fixed;inset:0;z-index:25;background:#060606;display:grid;place-items:center;filter:grayscale(100%);pointer-events:none}
+#память[hidden]{display:none}
+#кинокадр{position:relative;width:min(96vw,128vh);aspect-ratio:16/9;overflow:hidden;box-shadow:0 0 0 1px #999,0 0 0 5px #242424;transform:translateY(-4vh)}
+#кинокадр:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 42%,#000b 100%),repeating-linear-gradient(#fff1 0 1px,transparent 1px 4px)}
+#снимок{width:100%;height:100%;object-fit:cover;filter:contrast(1.09) brightness(1.13)}
+#тайныйМорф{position:absolute;transform:translate(-50%,-50%);opacity:.83;filter:drop-shadow(0 3px 6px #000)}
+#след{display:none;position:absolute;left:48%;top:48%;width:18%;height:9%;background:repeating-linear-gradient(169deg,transparent 0 8%,white 9% 12%,transparent 13% 22%);clip-path:polygon(0 50%,100% 0,74% 40%,100% 60%,0 66%);filter:drop-shadow(0 0 5px white)}
+#кинокадр[data-id="bitva"] #след,#кинокадр[data-id="kart"] #след{display:block}
+#кинокадр[data-id="kart"] #след{left:58%;top:55%}
+#плёнка{position:absolute;top:3%;left:3%;font:600 clamp(10px,1.7vmin,16px) monospace;letter-spacing:.13em;text-transform:uppercase;background:#000b;padding:.45em .9em;color:white;border-left:2px solid white;z-index:1}
+body.вспоминаю #субтитры.морф{z-index:26;bottom:3.5vh;width:max-content;max-width:90vw;box-sizing:border-box;filter:grayscale(1);background:#101010f5;color:white;border:1px solid #999}
+body.вспоминаю .кн,body.вспоминаю #stick{visibility:hidden}
+body.вспоминаю{filter:grayscale(100%)}
+body.вспоминаю #hud{z-index:27}
+body.вспоминаю #hud>:not(#паузаКн),body.вспоминаю #стик,body.вспоминаю #кнопки{visibility:hidden}
+body.вспоминаю #паузаКн{opacity:.7}
+@media (orientation:portrait){#кинокадр{width:97vw;transform:translateY(-6vh)}body.вспоминаю #субтитры.морф{bottom:12vh}}
 </style>
 <style data-compact-notices>
 /* Сообщения о находках и событиях оставляют центр игры свободным. */
@@ -173,6 +191,7 @@ body #big {
   <div class="card" id="подсказка"></div>
 </div>
 <div id="big"></div>
+<div id="память" hidden><div id="кинокадр"><img id="снимок"><img id="тайныйМорф"><div id="след"></div><div id="плёнка"></div></div></div>
 <div id="субтитры"><b id="кто"></b><span id="что"></span></div>
 <div id="прицел"></div><div id="прицел2"></div><div id="раздел"></div>
 <div id="клавиши2">💚 Двойник: ↑↓ идти · ←→ поворот · , . вбок · Enter дело · ' всас · ; выдув · / вспышка · ] прыжок · [ Спектр</div>
